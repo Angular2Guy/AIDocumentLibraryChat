@@ -18,17 +18,18 @@ import ch.xxx.aidoclibchat.domain.model.dto.ClassificationSummary;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springaicommunity.typesafe.TypeSafeClient;
-import org.springaicommunity.typesafe.question.Choice;
-import org.springaicommunity.typesafe.question.Noul;
-import org.springaicommunity.typesafe.question.Question;
-import org.springaicommunity.typesafe.response.SystemOneResponse;
+import org.springframework.ai.decision.DecisionModel;
+import org.springframework.ai.decision.DecisionPrompt;
+import org.springframework.ai.decision.DecisionResponse;
+import org.springframework.ai.decision.question.ChoiceQuestion;
+import org.springframework.ai.decision.question.YesNoQuestion;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -36,25 +37,24 @@ import java.util.stream.Stream;
 @Service
 public class TextClassificationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(TextClassificationService.class);
-    private static final Map<String, ? extends Question> QUESTIONS = Map.of(
-            "category", Choice.builder()
-                    .instructions("""
+    private static final String CATEGORY = "category";
+    private static final String CONFIDENCESCORE = "confidenceScore";
+    private static final Function<String, DecisionPrompt> PROMPT_FN = (classificationText) -> DecisionPrompt.builder().text(classificationText).question(CATEGORY, ChoiceQuestion.builder()
+            .text("""
                     You are an elite text classification API. Analyze the user text step-by-step:
-                    1. Identify core themes, entities, and intent.
-                    2. Match them against the strict definitions below.
-                    3. Evaluate the clarity of the text to determine your confidence.
-                    
-                    Select exactly one category:
-                    """)
-                    .option("Politics", "Government, elections, public policy, laws, or political figures.")
-                    .option("Sport", "Athletics, sports teams, tournaments, leagues, or individual athletes.")
-                    .option("Technology", "Software, hardware, AI, internet platforms, engineering, or consumer gadgets.")
-                    .option("Entertainment", "Movies, music, celebrity culture, television, theater, or fine arts.")
-                    .option("Business", "Companies, stock markets, macroeconomics, finance, trade, or corporate leadership.")
-                    .build(),
-
-            "confidenceScore", Noul.of("Did the user text contain explicit, unambiguous indicators that match your chosen category definition? Answer with a confidence score between 0 and 1.")
-    );
+                                        1. Identify core themes, entities, and intent.
+                                        2. Match them against the strict definitions below.
+                                        3. Evaluate the clarity of the text to determine your confidence.""")
+            .option("Politics", "Government, elections, public policy, laws, or political figures.")
+            .option("Sport", "Athletics, sports teams, tournaments, leagues, or individual athletes.")
+            .option("Technology", "Software, hardware, AI, internet platforms, engineering, or consumer gadgets.")
+            .option("Entertainment", "Movies, music, celebrity culture, television, theater, or fine arts.")
+            .option("Business", "Companies, stock markets, macroeconomics, finance, trade, or corporate leadership.")
+            .build()).question(CONFIDENCESCORE, YesNoQuestion.builder()
+            .text("Did the user text contain explicit, unambiguous indicators that match your chosen category definition?")
+            .whenYes("Can the user text be classified clearly?")
+            .whenNo("Was the user text ambiguous?")
+            .build()).build();
     private static final Map<String, Integer> SCHEMAS = Map.of(
             "Politics", 0,
             "Sport", 1,
@@ -62,10 +62,10 @@ public class TextClassificationService {
             "Entertainment", 3,
             "Business", 4
     );
-    private final TypeSafeClient typeSafeClient;
+    private final DecisionModel decisionModel;
 
-    public TextClassificationService(TypeSafeClient typeSafeClient) {
-        this.typeSafeClient = typeSafeClient;
+    public TextClassificationService(DecisionModel decisionModel) {
+        this.decisionModel = decisionModel;
     }
 
     public ClassificationSummary classify(List<ClassificationRow> rows) {
@@ -80,24 +80,27 @@ public class TextClassificationService {
     private static @NonNull ClassificationResult createResult(List<ClassificationResult> classifiedList) {
         return new ClassificationResult(classifiedList.getFirst().label(), classifiedList.size(),
                 Long.valueOf(classifiedList.stream().filter(value -> value.provided().equals(value.found())).count()).intValue(),
-                classifiedList.stream().map(ClassificationResult::score).reduce(0.0D, Double::sum) / classifiedList.size(), "");
+                classifiedList.stream().map(ClassificationResult::predictedCategoryConfidence).reduce(0.0D, Double::sum) / classifiedList.size()
+                 ,classifiedList.stream().map(ClassificationResult::score).reduce(0.0D, Double::sum) / classifiedList.size(), "");
     }
 
     private @NonNull ClassificationResult createResult(ClassificationRow row) {
         var start = LocalDateTime.now();
-        Map<String, String> state = Map.of("text", row.text());
-        SystemOneResponse response = typeSafeClient.systemOne(state, QUESTIONS);
-        String predictedCategory = response.choiceValue("category");
-        Double confidenceScore = response.noulValue("confidenceScore");
+        DecisionResponse response = decisionModel.call(PROMPT_FN.apply(row.text()));
+        double confidenceScore = response.getYesNo(CONFIDENCESCORE).getProbability();
+        String predictedCategory = response.getChoice(CATEGORY).getValue();
+        Double predictedCategoryConfidence = response.getChoice(CATEGORY).getConfidence();
         Integer predictedIndex = SCHEMAS.getOrDefault(predictedCategory, -1);
         Integer expectedIndex = Integer.parseInt(row.label());
         LOGGER.info(String.format("Run for %,d ms", Duration.between(start, LocalDateTime.now()).toMillis())
                 + " - Row category: " + SCHEMAS.entrySet().stream().filter(entry -> Integer.valueOf(Integer.parseInt(row.label())).equals(entry.getValue()))
-                .map(Map.Entry::getKey).findFirst().orElse("NoMatch") + " - Predicted Category: " + predictedCategory + " - Score: " + confidenceScore);
+                .map(Map.Entry::getKey).findFirst().orElse("NoMatch") + " - Predicted Category: " + predictedCategory + " - Confidence: " + predictedCategoryConfidence +
+                " - Score: " + confidenceScore);
         return new ClassificationResult(
                 predictedCategory,
                 expectedIndex,
                 predictedIndex,
+                predictedCategoryConfidence,
                 confidenceScore,
                 expectedIndex.equals(predictedIndex) ? "" : row.text()
         );
