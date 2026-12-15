@@ -57,8 +57,13 @@
         <td mat-cell *matCellDef="let element"> {{element.found}} </td>
       </ng-container>
 
+      <ng-container matColumnDef="predictedCategoryConfidence">
+        <th mat-header-cell *matHeaderCellDef i18n="@@classificationScore"> Category Score </th>
+        <td mat-cell *matCellDef="let element"> {{element.predictedCategoryConfidence}} </td>
+      </ng-container>
+
       <ng-container matColumnDef="score">
-        <th mat-header-cell *matHeaderCellDef i18n="@@classificationScore"> Score </th>
+        <th mat-header-cell *matHeaderCellDef i18n="@@classificationCategoryScore"> Score </th>
         <td mat-cell *matCellDef="let element"> {{element.score}} </td>
       </ng-container>
 
@@ -74,6 +79,7 @@
           <span i18n="@@classificationLabel"> Label: </span> {{myResult.label}} -
           <span i18n="@@classificationProvided"> Provided: </span> {{keyToCategory.get(myResult.provided)}} -
           <span i18n="@@classificationFound"> Found: </span> {{keyToCategory.get(myResult.found)}} -
+          <span i18n="@@classificationCategoryScore"> Category Score: </span> {{myResult.predictedCategoryConfidence}} -
           <span i18n="@@classificationScore"> Score: </span> {{myResult.score}}
         </div>
         <div class="text-line">

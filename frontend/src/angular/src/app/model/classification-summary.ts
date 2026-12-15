@@ -19,6 +19,7 @@ export interface ClassificationResult {
   label: string,
   provided: number,
   found: number,
+  predictedCategoryConfidence: number,
   score: number,
   text: string
 }

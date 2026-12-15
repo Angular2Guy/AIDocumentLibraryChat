@@ -54,7 +54,7 @@ export class TextClassificationComponent {
   protected summaries = signal<ClassificationResult[]>([]);
   protected results = signal<ClassificationResult[]>([]);
   protected keyToCategory = new Map<number,string>();
-  protected readonly displayedColumns: string[] = ['label', 'provided', 'found', 'score'];
+  protected readonly displayedColumns: string[] = ['label', 'provided', 'found', 'predictedCategoryConfidence', 'score'];
 
   constructor() {
     // @ts-ignore
