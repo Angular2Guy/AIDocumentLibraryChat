@@ -21,7 +21,7 @@ import ch.xxx.aidoclibchat.domain.model.entity.WorkLinkRepository;
 
 @Repository
 public class WorkLinkRepositoryBean implements WorkLinkRepository {
-	private JpaWorkLinkRepository jpaWorkLinkRepository;
+	private final JpaWorkLinkRepository jpaWorkLinkRepository;
 	
 	public WorkLinkRepositoryBean(JpaWorkLinkRepository jpaWorkLinkRepository) {
 		this.jpaWorkLinkRepository = jpaWorkLinkRepository;

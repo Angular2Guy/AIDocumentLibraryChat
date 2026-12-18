@@ -23,7 +23,7 @@ import ch.xxx.aidoclibchat.domain.model.entity.TableMetadataRepository;
 
 @Repository
 public class TableMetadataRepositoryBean implements TableMetadataRepository  {
-	private JpaTableMetadataRepository jpaTableMetadata;
+	private final JpaTableMetadataRepository jpaTableMetadata;
 	
 	public TableMetadataRepositoryBean(JpaTableMetadataRepository jpaTableMetadata) {
 		this.jpaTableMetadata = jpaTableMetadata;

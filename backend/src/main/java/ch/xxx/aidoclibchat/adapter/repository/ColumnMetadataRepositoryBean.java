@@ -21,7 +21,7 @@ import ch.xxx.aidoclibchat.domain.model.entity.ColumnMetadataRepository;
 
 @Repository
 public class ColumnMetadataRepositoryBean implements ColumnMetadataRepository {
-	private JpaColumnMetadataRepository jpaColumnMetadata;
+	private final JpaColumnMetadataRepository jpaColumnMetadata;
 	
 	public ColumnMetadataRepositoryBean(JpaColumnMetadataRepository jpaColumnMetadata) {
 		this.jpaColumnMetadata = jpaColumnMetadata;

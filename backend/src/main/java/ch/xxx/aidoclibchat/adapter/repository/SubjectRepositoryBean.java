@@ -23,7 +23,7 @@ import ch.xxx.aidoclibchat.domain.model.entity.SubjectRepository;
 
 @Repository
 public class SubjectRepositoryBean implements SubjectRepository {
-	private JpaSubjectRepository jpaSubjectRepository;
+	private final JpaSubjectRepository jpaSubjectRepository;
 	
 	public SubjectRepositoryBean(JpaSubjectRepository jpaSubjectRepository) {
 		this.jpaSubjectRepository = jpaSubjectRepository;

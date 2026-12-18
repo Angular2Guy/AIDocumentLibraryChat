@@ -23,7 +23,7 @@ import ch.xxx.aidoclibchat.domain.model.entity.BookRepository;
 
 @Repository
 public class BookRepositoryBean implements BookRepository {
-	private JpaBookRepository jpaBookRepository;
+	private final JpaBookRepository jpaBookRepository;
 	
 	public BookRepositoryBean(JpaBookRepository jpaBookRepository) {
 		this.jpaBookRepository = jpaBookRepository;
